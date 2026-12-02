@@ -1,0 +1,5 @@
+mcp>=2.3,<3
+numpy>=2
+opencv-python-headless>=4.9
+pydantic>=2
+uvicorn>=0.30

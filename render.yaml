@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: yarncalc
+    runtime: docker
+    plan: starter          # free 플랜은 15분 무사용 시 잠들어 첫 응답이 수십 초 걸림 — 심사 기간엔 starter 권장
+    healthCheckPath: /health
+    envVars:
+      - key: YARNCALC_API_KEY
+        generateValue: true   # Render가 무작위 키 생성 → 대시보드 Environment에서 확인
