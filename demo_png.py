@@ -2,6 +2,7 @@
 
 사용법:
   python demo_png.py samples/demo-qr-v3-74x111.png --wales 74 --courses 111
+  python demo_png.py my_ayab_pattern.png          (AYAB: 1픽셀 = 1코, 크기 자동)
 옵션: --yarn 2/15수  --strands 1  --stitch-mm 4.5  --cone 100  --url https://yarncalc-convert.onrender.com
 API 키는 실행 중에 물어봅니다 (화면에 표시되지 않음).
 """
@@ -18,8 +19,8 @@ from mcp.client.streamable_http import create_mcp_http_client, streamable_http_c
 
 ap = argparse.ArgumentParser()
 ap.add_argument("png")
-ap.add_argument("--wales", type=int, required=True, help="도안 가로 코 수")
-ap.add_argument("--courses", type=int, required=True, help="도안 세로 단 수")
+ap.add_argument("--wales", type=int, help="도안 가로 코 수 (생략 시 이미지 픽셀 폭 = AYAB 방식)")
+ap.add_argument("--courses", type=int, help="도안 세로 단 수 (생략 시 이미지 픽셀 높이)")
 ap.add_argument("--yarn", default="2/15수")
 ap.add_argument("--strands", type=int, default=1)
 ap.add_argument("--stitch-mm", type=float, default=4.5)
@@ -41,7 +42,8 @@ async def main():
             async with ClientSession(st[0], st[1]) as s:
                 await s.initialize()
 
-                print(f"\n① 도안 이미지 전송  {png.name}  ({png.stat().st_size / 1024:.0f} KB, {a.wales}코 × {a.courses}단 격자)")
+                grid = f"{a.wales}코 × {a.courses}단 격자" if a.wales else "1픽셀 = 1코"
+                print(f"\n① 도안 이미지 전송  {png.name}  ({png.stat().st_size / 1024:.1f} KB, {grid})")
                 pause()
                 t = time.time()
                 r = await s.call_tool("yarncalc_parse_grid", {
