@@ -32,7 +32,7 @@ def test_parse_grid_by_path_then_quote():
     y = {"count_notation": "2/15수"}
     d = j(server.tool_quote(y, y, stitch_width_mm=4.5, bg=6090, fg=2124,
                             max_float=g["max_float"], over_5_float_spans=g["over_5_float_spans"]))
-    assert (d["total_m"], d["total_g"], d["single_color_g"]) == (215.50, 28.7, 20.7)
+    assert (d["total_m"], d["total_g"], d["single_color_g"]) == (215.50, 28.7, 22.8)
     assert any("74코" in w for w in d["warnings"])
 
 

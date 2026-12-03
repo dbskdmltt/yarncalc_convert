@@ -59,21 +59,21 @@ def grid_from_image(image_bytes: bytes, target_wales: Optional[int] = None,
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     thr, binary = cv2.threshold(gray, 0, 1, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)  # dark -> 1
 
-    # 3-color guard: pixels far from both class mean colors
-    px = img.reshape(-1, 3).astype(np.float32)
-    lab = binary.reshape(-1)
-    if lab.min() != lab.max():
-        means = np.stack([px[lab == k].mean(0) for k in (0, 1)])
-        d = np.min(np.linalg.norm(px[:, None, :] - means[None], axis=2), axis=1)
-        if (d > 60).mean() > 0.15:
-            raise YarnCalcError("이미지에서 3가지 이상 색이 감지되었습니다. 현재 버전은 2색 페어아일 전용입니다.")
-
     h, w = binary.shape
     tw, tc = target_wales or w, target_courses or h
-    # sample at cell centers
+    # sample at cell centers (grid lines between cells are ignored)
     xs = ((np.arange(tw) + 0.5) * w / tw).astype(int).clip(0, w - 1)
     ys = ((np.arange(tc) + 0.5) * h / tc).astype(int).clip(0, h - 1)
     g = binary[np.ix_(ys, xs)].astype(np.uint8)
+
+    # 3-color guard on the sampled cells only: cells far from both class mean colors
+    px = img[np.ix_(ys, xs)].reshape(-1, 3).astype(np.float32)
+    lab = g.reshape(-1)
+    if lab.min() != lab.max():
+        means = np.stack([px[lab == k].mean(0) for k in (0, 1)])
+        d = np.min(np.linalg.norm(px[:, None, :] - means[None], axis=2), axis=1)
+        if (d > 60).mean() > 0.05:
+            raise YarnCalcError("이미지에서 3가지 이상 색이 감지되었습니다. 현재 버전은 2색 페어아일 전용입니다.")
     return 1 - g if invert else g
 
 

@@ -64,7 +64,8 @@ def test_scenario2_grid_numbers():
     assert (bg["final_length_m"], bg["mass_g"], bg["cones_needed"], bg["pieces_per_cone"]) == (138.18, 18.4, 1, 5)
     assert (fg["final_length_m"], fg["mass_g"], fg["cones_needed"], fg["pieces_per_cone"]) == (77.32, 10.3, 1, 9)
     assert q["total"] == {"final_length_m": 215.50, "mass_g": 28.7}
-    assert q["single_color_comparison_g"] == 20.7
+    assert q["single_color_comparison_g"] == 22.8
+    assert q["single_color_net_g"] == 20.7
 
 
 @pytest.mark.skipif(not OFFICIAL_CSV.exists(), reason="samples/sample-qr-v3-74x111.csv 미업로드")
@@ -130,3 +131,22 @@ def test_exports_parse():
     q = attach_exports(scenario1())
     assert json.loads(q["export_json"])["total"]["final_length_m"] == 1101.87
     assert q["export_csv"].splitlines()[0].startswith("색,원사")
+
+
+DEMO_PNG = ROOT / "samples" / "demo-qr-v3-74x111.png"
+
+
+def test_png_chart_with_grid_lines_matches_csv():
+    a = parse_grid(DEMO_CSV.read_text())
+    b = parse_grid(image_bytes=DEMO_PNG.read_bytes(), target_wales=74, target_courses=111)
+    for k in ("wales", "courses", "color_counts", "max_float", "over_5_float_spans"):
+        assert a[k] == b[k], k
+
+
+def test_png_three_colors_rejected():
+    import cv2
+    img = np.zeros((30, 30, 3), np.uint8)
+    img[:, :10] = (255, 255, 255); img[:, 10:20] = (0, 0, 255); img[:, 20:] = (0, 0, 0)
+    ok, png = cv2.imencode(".png", img)
+    with pytest.raises(YarnCalcError, match="3가지"):
+        parse_grid(image_bytes=png.tobytes(), target_wales=3, target_courses=3)

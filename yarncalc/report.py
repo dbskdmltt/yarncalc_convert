@@ -50,7 +50,7 @@ def compact_quote(q: dict) -> dict:
         "colors": [],
         "total_m": q["total"]["final_length_m"], "total_g": q["total"]["mass_g"],
         "single_color_g": q["single_color_comparison_g"],
-        "single_color_with_waste_g": q["single_color_comparison_with_waste_g"],
+        "single_color_net_g": q["single_color_net_g"],
         "warnings": q["warnings"],
     }
     for c in q["colors"]:

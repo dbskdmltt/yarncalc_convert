@@ -292,10 +292,10 @@ def quote(*, yarn_bg, yarn_fg, wales: Optional[int] = None, courses: Optional[in
         },
         "colors": colors,
         "total": {"final_length_m": total_len, "mass_g": total_mass},
-        "single_color_comparison_g": round(single_base_m / yb.effective_m_per_g, 1),
-        "single_color_comparison_with_waste_g": round(single_final_m / yb.effective_m_per_g, 1),
-        "single_color_note": "single_color_comparison_g = 동일 코 수를 배경 실 단색으로 뜰 때의 순소요(여유·플로트 없음). "
-                             "여유율까지 같은 조건으로 비교하려면 single_color_comparison_with_waste_g를 보세요.",
+        "single_color_comparison_g": round(single_final_m / yb.effective_m_per_g, 1),
+        "single_color_net_g": round(single_base_m / yb.effective_m_per_g, 1),
+        "single_color_note": "single_color_comparison_g = 동일 코 수를 배경 실 단색으로, 2색과 같은 보정·여유율로 뜰 때. "
+                             "single_color_net_g = 여유율 없는 순소요.",
         "grid_stats": stats or None,
         "warnings": warnings,
         "assumptions": assumptions,
