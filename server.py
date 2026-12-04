@@ -141,11 +141,15 @@ def tool_parse_grid(
 
 @mcp.tool(name=f"yarncalc{SEP}quote", structured_output=False,
           description="2색 페어아일 색별 m·g·콘 수·1콘당 장수, 코 비율 vs 실 길이 비율, 단색 비교, 경고. "
-                      "A: 치수+게이지+비율. B: parse_grid의 bg/fg/max_float/over_5_float_spans. "
-                      "yarn = {count_notation, work_strands, cone_weight_g}. 내려받기 요청 시에만 output=csv|json.")
+                      "실은 yarn(번수)·strands(작업 합사)·cone_g(콘 g). 포인트 실이 다르면 fg_yarn·fg_strands·fg_cone_g. "
+                      "A: 치수+게이지+비율. B: parse_grid의 bg/fg/max_float/over_5_float_spans. 내려받기 요청 시에만 output=csv|json.")
 def tool_quote(
-    yarn_bg: dict[str, Any],
-    yarn_fg: dict[str, Any],
+    yarn: Annotated[str, Field(description='번수 표기. 예: "2/24수", "16Nm", "7.5m/g"')],
+    strands: Annotated[int, Field(ge=1, description="작업 합사(편기에 함께 넣는 가닥 수)")] = 1,
+    cone_g: Annotated[float, Field(gt=0, description="콘 1개 중량 g")] = 100,
+    fg_yarn: Annotated[Optional[str], Field(description="포인트 실이 다를 때만")] = None,
+    fg_strands: Optional[int] = None,
+    fg_cone_g: Optional[float] = None,
     width_cm: Optional[float] = None,
     height_cm: Optional[float] = None,
     wales_per_10cm: Optional[float] = None,
@@ -153,24 +157,36 @@ def tool_quote(
     stitch_width_mm: Annotated[Optional[float], Field(description="코 폭 mm (wales_per_10cm 대신)")] = None,
     wales: Optional[int] = None,
     courses: Optional[int] = None,
-    ratio_bg: Annotated[Optional[float], Field(description="78 또는 0.78")] = None,
+    ratio_bg: Annotated[Optional[float], Field(description="배경 비율, 78 또는 0.78")] = None,
     ratio_fg: Optional[float] = None,
     bg: Annotated[Optional[int], Field(description="배경 코 수 (parse_grid)")] = None,
     fg: Annotated[Optional[int], Field(description="포인트 코 수 (parse_grid)")] = None,
     max_float: Optional[int] = None,
     over_5_float_spans: Optional[int] = None,
-    swatch: Annotated[Optional[dict[str, float]], Field(description="{mass_g, wales, courses}")] = None,
-    correction: Annotated[Optional[dict[str, float]], Field(description="f_float·c_twist·c_tension·waste·k_loop")] = None,
+    swatch_mass_g: Annotated[Optional[float], Field(description="단색 스와치 무게 g")] = None,
+    swatch_wales: Optional[int] = None,
+    swatch_courses: Optional[int] = None,
+    waste: Annotated[Optional[float], Field(description="여유율, 기본 0.10")] = None,
+    f_float: Annotated[Optional[float], Field(description="플로트 계수, 기본 1.10")] = None,
+    c_twist: Optional[float] = None,
+    c_tension: Optional[float] = None,
     output: Literal["compact", "full", "csv", "json"] = "compact",
 ) -> str:
     try:
+        y_bg = {"count_notation": yarn, "work_strands": strands, "cone_weight_g": cone_g}
+        y_fg = {"count_notation": fg_yarn or yarn, "work_strands": fg_strands or strands,
+                "cone_weight_g": fg_cone_g or cone_g}
         counts = {"bg": bg, "fg": fg} if bg is not None and fg is not None else None
         stats = ({"max_float": {"x": max_float}, "over_5_float_spans": over_5_float_spans or 0}
                  if max_float is not None else None)
-        q = quote(yarn_bg=yarn_bg, yarn_fg=yarn_fg, wales=wales, courses=courses, width_cm=width_cm,
+        swatch = ({"mass_g": swatch_mass_g, "wales": swatch_wales, "courses": swatch_courses}
+                  if swatch_mass_g and swatch_wales and swatch_courses else None)
+        corr = {k: v for k, v in {"waste": waste, "f_float": f_float, "c_twist": c_twist,
+                                  "c_tension": c_tension}.items() if v is not None}
+        q = quote(yarn_bg=y_bg, yarn_fg=y_fg, wales=wales, courses=courses, width_cm=width_cm,
                   height_cm=height_cm, wales_per_10cm=wales_per_10cm, courses_per_10cm=courses_per_10cm,
                   stitch_width_mm_=stitch_width_mm, ratio_bg=ratio_bg, ratio_fg=ratio_fg,
-                  stitch_counts=counts, grid_stats=stats, swatch=swatch, correction=correction)
+                  stitch_counts=counts, grid_stats=stats, swatch=swatch, correction=corr or None)
         if output == "csv":
             return to_csv(q)
         if output == "json":
